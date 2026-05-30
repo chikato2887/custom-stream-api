@@ -11,6 +11,7 @@ import org.springframework.core.Ordered;
 import tools.jackson.databind.ObjectMapper;
 
 import me.suganuma.custom_stream_api.agent.tool.ChoicesTool;
+import me.suganuma.custom_stream_api.agent.tool.UiToolNames;
 import me.suganuma.custom_stream_api.agent.tool.WeatherCardTool;
 
 /**
@@ -37,7 +38,8 @@ public class ChatClientConfig {
 	ChatClient chatClient(ChatModel chatModel, ToolCallingManager toolCallingManager,
 			ObjectMapper objectMapper, WeatherCardTool weatherCardTool, ChoicesTool choicesTool) {
 
-		var uiCaptureManager = new UiCaptureToolCallingManager(toolCallingManager, objectMapper);
+		var uiToolNames = UiToolNames.from(WeatherCardTool.class, ChoicesTool.class);
+		var uiCaptureManager = new UiCaptureToolCallingManager(toolCallingManager, objectMapper, uiToolNames);
 
 		var toolCallAdvisor = ToolCallAdvisor.builder()
 				.toolCallingManager(uiCaptureManager)

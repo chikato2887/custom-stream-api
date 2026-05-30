@@ -18,6 +18,7 @@ public class ChoicesTool {
 
 	@Tool(description = "ユーザーに選択肢ボタンを提示して回答を促す UI を表示する。"
 			+ "選択肢を提示する場面では、テキストで列挙せず必ずこのツールを使うこと。")
+	@UiTool
 	public CompanyUiComponent showChoices(
 			@ToolParam(description = "選択を促す見出し・質問文") String prompt,
 			@ToolParam(description = "提示する選択肢ラベルの一覧") List<String> labels) {

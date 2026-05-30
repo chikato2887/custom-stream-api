@@ -16,6 +16,7 @@ public class WeatherCardTool {
 
 	@Tool(description = "指定地点の現在の天気をカード UI で表示する。"
 			+ "天気を伝える場面では、テキストで説明せず必ずこのツールを使うこと。")
+	@UiTool
 	public CompanyUiComponent showWeatherCard(@ToolParam(description = "地点名（例: 東京）") String location) {
 		return buildWeatherCardJson(location);
 	}

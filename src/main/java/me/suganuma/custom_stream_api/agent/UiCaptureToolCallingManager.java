@@ -1,7 +1,7 @@
 package me.suganuma.custom_stream_api.agent;
 
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +29,10 @@ import reactor.util.context.ContextView;
  * のツール <em>結果</em> はストリームに出ない（会話履歴経由で LLM にのみ渡る）。クライアントへ結果 UI を
  * 出すために、ここで結果を捕捉して sink に流す。結果は委譲先が会話履歴へ積むので LLM へは従来どおり渡る。
  * <p>
+ * sink に流すのは {@link me.suganuma.custom_stream_api.agent.tool.UiTool} が付いたツール
+ * （{@code uiToolNames} で渡す）の結果だけ。それ以外のツール（LLM へ渡すだけの生データ等）の結果は
+ * クライアントに出さない。
+ * <p>
  * sink は ToolCallAdvisor が {@code executeToolCalls} の前後で設定する
  * {@link ToolCallReactiveContextHolder} 経由で Reactor context から取得する。
  */
@@ -40,9 +44,13 @@ public class UiCaptureToolCallingManager implements ToolCallingManager {
 
 	private final ObjectMapper objectMapper;
 
-	public UiCaptureToolCallingManager(ToolCallingManager delegate, ObjectMapper objectMapper) {
+	private final Set<String> uiToolNames;
+
+	public UiCaptureToolCallingManager(ToolCallingManager delegate, ObjectMapper objectMapper,
+			Set<String> uiToolNames) {
 		this.delegate = delegate;
 		this.objectMapper = objectMapper;
+		this.uiToolNames = uiToolNames;
 	}
 
 	@Override
@@ -70,6 +78,9 @@ public class UiCaptureToolCallingManager implements ToolCallingManager {
 			return;
 		}
 		for (ToolResponseMessage.ToolResponse response : toolResponseMessage.getResponses()) {
+			if (!this.uiToolNames.contains(response.name())) {
+				continue;
+			}
 			CompanyUiComponent component = parseUi(response.responseData());
 			if (component != null) {
 				sink.tryEmitNext(component);
@@ -83,8 +94,9 @@ public class UiCaptureToolCallingManager implements ToolCallingManager {
 	}
 
 	/**
-	 * ツール戻り値 JSON を {@link CompanyUiComponent} に復元する。UI でない（パース不能な）結果は
-	 * 生 JSON を包んだ汎用コンポーネントとして流す。
+	 * UI ツールの戻り値 JSON を {@link CompanyUiComponent} に復元する。{@code @UiTool} 付きツールの結果は
+	 * {@code CompanyUiComponent} 形のはずなので、復元できない場合はツール側のバグとみなし、warn を出して
+	 * sink には流さない（壊れた UI をクライアントに出さない）。
 	 */
 	private CompanyUiComponent parseUi(String responseData) {
 		if (responseData == null || responseData.isBlank()) {
@@ -94,8 +106,8 @@ public class UiCaptureToolCallingManager implements ToolCallingManager {
 			return this.objectMapper.readValue(responseData, CompanyUiComponent.class);
 		}
 		catch (Exception ex) {
-			log.debug("tool result is not a CompanyUiComponent, wrapping raw json: {}", ex.getMessage());
-			return new CompanyUiComponent("raw", Map.of("json", responseData));
+			log.warn("UI tool result is not a CompanyUiComponent, skipping: {}", ex.getMessage());
+			return null;
 		}
 	}
 }
