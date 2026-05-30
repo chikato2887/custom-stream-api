@@ -55,11 +55,12 @@ public class ChatController {
 				.mapNotNull(this.sseMapper::toFrame)
 				.doOnComplete(uiSink::tryEmitComplete);
 
-		// ツール結果 UI（sink 由来）
+		// ツール結果 UI（sink 由来）。会話ストリームを流し切ってから末尾に出す。
+		// sink は unicast/buffer なので、ツール実行中の emit はバッファされ、後追いの購読で再生される。
 		Flux<CompanySseFrame> uiFrames = uiSink.asFlux().map(CompanySseFrame.Ui::new);
 
 		Flux<SseEnvelope> envelopes = this.sseProtocol
-				.frame(Flux.merge(conversationFrames, uiFrames))
+				.frame(Flux.concat(conversationFrames, uiFrames))
 				.contextWrite(ctx -> ctx.put(UiSinkContext.KEY, uiSink));
 
 		return SseBridge.bind(envelopes);

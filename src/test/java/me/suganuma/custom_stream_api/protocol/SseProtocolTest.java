@@ -14,33 +14,34 @@ class SseProtocolTest {
 	private final SseProtocol protocol = new SseProtocol();
 
 	@Test
-	void framesToolStatusThenUiThenText() {
+	void framesToolStatusThenTextThenUi() {
+		// 実ランタイムの順序: ツール実行状況 → 会話テキスト → ツール結果 UI(末尾)
 		CompanyUiComponent card = new CompanyUiComponent("weather_card", Map.of("location", "東京"));
 
 		List<SseEnvelope> out = protocol.frame(Flux.just(
 				new CompanySseFrame.Status("tool_running"),
-				new CompanySseFrame.Ui(card),
 				new CompanySseFrame.Text("東"),
-				new CompanySseFrame.Text("京の天気"))).collectList().block();
+				new CompanySseFrame.Text("京の天気"),
+				new CompanySseFrame.Ui(card))).collectList().block();
 
 		assertThat(out).extracting(SseEnvelope::type).containsExactly(
 				"status-start",
 				"status-delta",
 				"status-end",
-				"ui",
 				"text-start",
 				"text-delta",
 				"text-delta",
-				"text-end");
+				"text-end",
+				"ui");
 
 		assertThat(out.get(0).data()).isEqualTo(Map.of());
 		assertThat(out.get(1).data()).isEqualTo(Map.of("phase", "tool_running"));
 		assertThat(out.get(2).data()).isEqualTo(Map.of());
-		assertThat(out.get(3).data()).isSameAs(card);
-		assertThat(out.get(4).data()).isEqualTo(Map.of());
-		assertThat(out.get(5).data()).isEqualTo(Map.of("delta", "東"));
-		assertThat(out.get(6).data()).isEqualTo(Map.of("delta", "京の天気"));
-		assertThat(out.get(7).data()).isEqualTo(Map.of());
+		assertThat(out.get(3).data()).isEqualTo(Map.of());
+		assertThat(out.get(4).data()).isEqualTo(Map.of("delta", "東"));
+		assertThat(out.get(5).data()).isEqualTo(Map.of("delta", "京の天気"));
+		assertThat(out.get(6).data()).isEqualTo(Map.of());
+		assertThat(out.get(7).data()).isSameAs(card);
 	}
 
 	@Test
