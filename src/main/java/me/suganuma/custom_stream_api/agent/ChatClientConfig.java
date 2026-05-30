@@ -10,6 +10,7 @@ import org.springframework.core.Ordered;
 
 import tools.jackson.databind.ObjectMapper;
 
+import me.suganuma.custom_stream_api.agent.tool.ChoicesTool;
 import me.suganuma.custom_stream_api.agent.tool.WeatherCardTool;
 
 /**
@@ -22,9 +23,19 @@ import me.suganuma.custom_stream_api.agent.tool.WeatherCardTool;
 @Configuration
 public class ChatClientConfig {
 
+	/**
+	 * UI ツールの使用を促す既定の system 指示。モデルはツールを使わずテキストで列挙しがちなため、
+	 * 選択肢提示・天気表示の場面では対応するツールを使うよう明示する。
+	 */
+	private static final String SYSTEM_PROMPT = """
+			あなたは UI コンポーネントを表示できるツールを持つアシスタントです。次の場面では必ず対応するツールを使い、テキストで代替しないでください。
+			- ユーザーに選択肢を提示して選ばせるとき: showChoices ツールを使う（テキストで箇条書きしない）。
+			- 天気を伝えるとき: showWeatherCard ツールを使う。
+			ツールで UI を表示したら、本文は短い補足にとどめてください。""";
+
 	@Bean
 	ChatClient chatClient(ChatModel chatModel, ToolCallingManager toolCallingManager,
-			ObjectMapper objectMapper, WeatherCardTool weatherCardTool) {
+			ObjectMapper objectMapper, WeatherCardTool weatherCardTool, ChoicesTool choicesTool) {
 
 		var uiCaptureManager = new UiCaptureToolCallingManager(toolCallingManager, objectMapper);
 
@@ -35,7 +46,8 @@ public class ChatClientConfig {
 				.build();
 
 		return ChatClient.builder(chatModel)
-				.defaultTools(weatherCardTool)
+				.defaultSystem(SYSTEM_PROMPT)
+				.defaultTools(weatherCardTool, choicesTool)
 				.defaultAdvisors(toolCallAdvisor)
 				.build();
 	}
