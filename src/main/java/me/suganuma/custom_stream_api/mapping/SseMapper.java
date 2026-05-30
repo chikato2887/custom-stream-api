@@ -30,7 +30,8 @@ public class SseMapper {
 			return new CompanySseFrame.Status("tool_running");
 		}
 		String text = output.getText();
-		if (text != null && !text.isEmpty()) {
+		// 空白のみのデルタは捨てる。UI だけで十分とモデルが判断した場合に text ブロックを出さず ui 単体にする。
+		if (text != null && !text.isBlank()) {
 			return new CompanySseFrame.Text(text);
 		}
 		return null;

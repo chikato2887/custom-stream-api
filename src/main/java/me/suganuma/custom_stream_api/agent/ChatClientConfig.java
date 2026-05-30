@@ -31,7 +31,7 @@ public class ChatClientConfig {
 			あなたは UI コンポーネントを表示できるツールを持つアシスタントです。次の場面では必ず対応するツールを使い、テキストで代替しないでください。
 			- ユーザーに選択肢を提示して選ばせるとき: showChoices ツールを使う（テキストで箇条書きしない）。
 			- 天気を伝えるとき: showWeatherCard ツールを使う。
-			ツールで UI を表示したら、本文は短い補足にとどめてください。""";
+			ツールで UI を表示した後は、状況に応じて本文を出すか判断してください。UI だけで意図が伝わるなら、本文（テキスト）は一切出力しないでください。補足が本当に必要なときだけ短く添えてください。""";
 
 	@Bean
 	ChatClient chatClient(ChatModel chatModel, ToolCallingManager toolCallingManager,
