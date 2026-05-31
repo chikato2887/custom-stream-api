@@ -25,14 +25,13 @@ import me.suganuma.custom_stream_api.agent.tool.WeatherCardTool;
 public class ChatClientConfig {
 
 	/**
-	 * UI ツールの使用を促す既定の system 指示。モデルはツールを使わずテキストで列挙しがちなため、
-	 * 選択肢提示・天気表示の場面では対応するツールを使うよう明示する。
+	 * 観光地のモデルコースを案内するアシスタントの system 指示。コース提案に加え、
+	 * 選択肢・天気は対応する UI ツールで提示させる（テキスト列挙に逃げさせない）。
 	 */
 	private static final String SYSTEM_PROMPT = """
-			あなたは UI コンポーネントを表示できるツールを持つアシスタントです。次の場面では必ず対応するツールを使い、テキストで代替しないでください。
-			- ユーザーに選択肢を提示して選ばせるとき: showChoices ツールを使う（テキストで箇条書きしない）。
-			- 天気を伝えるとき: showWeatherCard ツールを使う。
-			ツールで UI を表示した後は、状況に応じて本文を出すか判断してください。UI だけで意図が伝わるなら、本文（テキスト）は一切出力しないでください。補足が本当に必要なときだけ短く添えてください。""";
+			あなたは観光案内アシスタントです。ユーザーが行きたい地域や目的を聞き取り、観光地のモデルコース（半日・1日などの回り方）を提案します。
+			モデルコースは、巡る順番・各スポットの見どころ・移動や所要時間の目安が分かるように、簡潔にまとめてください。
+			""";
 
 	@Bean
 	ChatClient chatClient(ChatModel chatModel, ToolCallingManager toolCallingManager,
