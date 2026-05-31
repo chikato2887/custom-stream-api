@@ -55,12 +55,13 @@ public class ChatController {
 				.mapNotNull(this.sseMapper::toFrame)
 				.doOnComplete(uiSink::tryEmitComplete);
 
-		// ツール結果 UI（sink 由来）。会話ストリームを流し切ってから末尾に出す。
-		// sink は unicast/buffer なので、ツール実行中の emit はバッファされ、後追いの購読で再生される。
+		// ツール結果 UI（sink 由来）。会話ストリームと merge し、ツールが実行された地点に差し込む。
+		// UI の emit はツール実行中（会話パイプライン処理中）に同期的に起き、ツール後のテキストは
+		// 追従 LLM 呼び出し後に来るため、実運用上は tool_running → ui → ツール後テキスト の順になる。
 		Flux<CompanySseFrame> uiFrames = uiSink.asFlux().map(CompanySseFrame.Ui::new);
 
 		Flux<SseEnvelope> envelopes = this.sseProtocol
-				.frame(Flux.concat(conversationFrames, uiFrames))
+				.frame(Flux.merge(conversationFrames, uiFrames))
 				.contextWrite(ctx -> ctx.put(UiSinkContext.KEY, uiSink));
 
 		return SseBridge.bind(envelopes);
